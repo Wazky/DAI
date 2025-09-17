@@ -13,10 +13,10 @@ public class Exercise_01 {
         try (FileReader fr = new FileReader(binaryFile)) {
             
             String fileContent = "";
-            int read;
+            int data;
 
-            while ( (read = fr.read()) != - 1) {
-                fileContent += (char) read;
+            while ( (data = fr.read()) != - 1) {
+                fileContent += (char) data;
             }   
 
             System.out.println("FILE CONTENT: " + fileContent);
