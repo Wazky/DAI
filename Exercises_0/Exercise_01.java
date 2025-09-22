@@ -8,7 +8,7 @@ public class Exercise_01 {
     
     public static void main(String[] args) {
 
-        File binaryFile = new File("Exercises_0/BinaryFile.bin");
+        File binaryFile = new File("inputs/BinaryFile.bin");
 
         try (FileReader fr = new FileReader(binaryFile)) {
             

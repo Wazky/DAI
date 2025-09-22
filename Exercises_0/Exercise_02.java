@@ -17,7 +17,7 @@ public class Exercise_02 {
      */
     public static void main (String[] args) {
 
-        File textFile = new File("Exercises_0/TextFile.txt");
+        File textFile = new File("inputs/TextFile.txt");
 
         try (FileInputStream fis1 = new FileInputStream(textFile);
             FileInputStream fis2 = new FileInputStream(textFile)) {

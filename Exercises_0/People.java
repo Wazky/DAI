@@ -1,6 +1,8 @@
 package Exercises_0;
 
-public class People {
+import java.io.Serializable;
+
+public class People implements Serializable{
     String name, surname;
     int age;
 
