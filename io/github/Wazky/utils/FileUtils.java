@@ -1,4 +1,4 @@
-package io.github.Wazky.utils.copy;
+package io.github.Wazky.utils;
 
 import java.io.File;
 
@@ -35,4 +35,5 @@ public class FileUtils {
 
         return name; // No extension found, return the whole name
     }
+
 }

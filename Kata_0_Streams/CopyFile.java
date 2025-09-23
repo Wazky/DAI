@@ -10,7 +10,7 @@ import io.github.Wazky.utils.copy.CopyStrategyWithBuffer;
 import io.github.Wazky.utils.copy.BufferedReaderWriterCopyStrategy;
 import io.github.Wazky.utils.copy.BufferedStreamsCopyStrategy;  
 
-import io.github.Wazky.utils.copy.FileUtils;
+import io.github.Wazky.utils.FileUtils;
 
 public class CopyFile {
 
