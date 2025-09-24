@@ -8,15 +8,15 @@ public class Exercise_01 {
     
     public static void main(String[] args) {
 
-        File binaryFile = new File("Exercises_0/BinaryFile.bin");
+        File binaryFile = new File("inputs/BinaryFile.bin");
 
         try (FileReader fr = new FileReader(binaryFile)) {
             
             String fileContent = "";
-            int read;
+            int data;
 
-            while ( (read = fr.read()) != - 1) {
-                fileContent += (char) read;
+            while ( (data = fr.read()) != - 1) {
+                fileContent += (char) data;
             }   
 
             System.out.println("FILE CONTENT: " + fileContent);
