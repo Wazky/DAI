@@ -3,75 +3,87 @@ package Kata_2_File_Server_Multithread;
 import java.io.File;
 import java.net.InetAddress;
 import java.net.Socket;
-import java.io.InputStream;
-import java.io.BufferedInputStream;
-import java.io.DataInputStream;
-import java.io.OutputStream;
-import java.io.BufferedOutputStream;
-import java.io.DataOutputStream;
+import java.io.InputStreamReader;
+import java.io.BufferedReader;
+import java.io.FileOutputStream;
 import java.net.UnknownHostException;
+
+import io.github.Wazky.utils.SocketDataIOManager;
+
 import java.io.IOException;
 
 
 public class fileClient {
     
     public static void main(String[] args) {
+        // Reader for console input
+        final BufferedReader console = new BufferedReader(new InputStreamReader(System.in));
+
         // Create a client socket to connect to the server (localhost on port 60000)
-        try (Socket socket = new Socket(InetAddress.getLocalHost(), 60000)) {
-            // Get input and output streams from the socket
-            InputStream in = socket.getInputStream();
-            OutputStream out = socket.getOutputStream();
-            // Wrap the streams in buffered streams for efficiency
-            BufferedInputStream bufferIn = new BufferedInputStream(in);
-            BufferedOutputStream bufferOut = new BufferedOutputStream(out);
-            // Wrap the buffered streams in data streams for easier data handling
-            DataInputStream reader = new DataInputStream(bufferIn);
-            DataOutputStream writer = new DataOutputStream(bufferOut);
+        try (SocketDataIOManager dataIOManager = new SocketDataIOManager(new Socket(InetAddress.getLocalHost(), 60000))) {
 
-            String fileName = "TextFile.txt";   // File to request from the server
-            String saveAs = "copied_" + fileName; // Name to save the received file as
-            
-            // Send the file name to the server
-            writer.writeUTF(fileName);
-            writer.flush();
-            // Read the server response
-            String serverMessage = reader.readUTF();
-            // If the server indicates the file does not exist, close the socket and exit
-            if (serverMessage.contains("ERROR")) {
-                System.out.println("Server response: " + serverMessage);
-                socket.close();
-                return;
-            }
+            System.out.println("Connected to server at " + dataIOManager.getSocket().getInetAddress());
+            String request, saveAs;
 
-            if (serverMessage.contains("OK_FILE_EXISTS")) {
-                // Read the file size from the server
-                serverMessage = reader.readUTF();
-                if (serverMessage.contains("FILE_SIZE")) {
-                    long fileSize = Long.parseLong(serverMessage.split(": ")[1]);
-                    System.out.println("File size: " + fileSize + " bytes.");
-                    
-                    // Prepare to receive the file data
-                    File saveFile = new File("outputs/", saveAs);
-                    try (java.io.FileOutputStream fileOut = new java.io.FileOutputStream(saveFile)) {
-                        byte[] buffer = new byte[4096];
-                        int bytesRead;
-                        long totalBytesRead = 0;
+            System.out.println("Type the name of the file to request from the server or 'quit' to exit:");
+            while ((request = console.readLine()) != null) {
+                System.out.println("Console input: " + request);
 
-                        // Read the file data from the server and write it to the local file
-                        while (totalBytesRead < fileSize && (bytesRead = reader.read(buffer, 0, 
-                            (int)Math.min(buffer.length, fileSize - totalBytesRead))) != -1) {
-                            fileOut.write(buffer, 0, bytesRead);
-                            totalBytesRead += bytesRead;
-                            System.out.println("Received " + totalBytesRead + " of " + fileSize + " bytes.");
-                        }
-                        fileOut.flush();
-                        System.out.println("File received successfully and saved as " + saveFile.getAbsolutePath());
-                    } catch (IOException e) {
-                        e.printStackTrace();
-                    }
+                // Send the console input to the server (requested file name or "quit" command)
+                dataIOManager.println(request);
+
+                // Exit if the user types "quit"
+                if (request.equalsIgnoreCase("quit")) {
+                    break;
                 }
-            }
 
+                // Read the server response
+                String serverResponse = dataIOManager.readLine();
+                System.out.println("Server response: " + serverResponse);
+
+                // If the server indicates the file does not exist, continue to next input
+                if (serverResponse.contains("ERROR")) {
+                    System.out.println("Type the name of the file to request from the server or 'quit' to exit:");
+                    continue;
+                }
+
+                // If the server indicates the file exists, prepare to receive it
+                if (serverResponse.contains("OK_FILE_EXISTS")) {
+                    saveAs = "copied_" + request; // Name to save the received file as
+                    System.out.println("File exists on server. Will save as: " + saveAs);
+
+                    // Read the file size from the server
+                    serverResponse = dataIOManager.readLine();
+                    if (serverResponse.contains("FILE_SIZE")) {
+
+                        long fileSize = Long.parseLong(serverResponse.split(": ")[1]);
+                        System.out.println("File size: " + fileSize + " bytes.");
+                        
+                        // Prepare to receive the file data
+                        File saveFile = new File("outputs/", saveAs);
+                        try (FileOutputStream fileOut = new FileOutputStream(saveFile)) {
+                            
+                            // Write the file data from the server into the file
+                            dataIOManager.transferTo(fileOut, fileSize);
+                            System.out.println("File received successfully and saved on " + saveFile.getAbsolutePath());
+                        
+                        } catch (IOException e) {
+                            System.err.println("Error receiving file: " + e.getMessage());
+                            e.printStackTrace();
+                        }
+
+                    // Client did not receive expected file size message
+                    } else {
+                        System.out.println("Unexpected server response when expecting file size: " + serverResponse);
+                    }
+
+                // Client did not receive expected file exists message or error message
+                } else {
+                    System.out.println("Unexpected server response: " + serverResponse);
+                }
+
+            System.out.println("Type the name of the file to request from the server or 'quit' to exit:");
+            }
         } catch (UnknownHostException e) {
             e.printStackTrace();
         } catch (IOException e) {

@@ -28,46 +28,61 @@ public class clientThread implements Runnable {
             DataInputStream reader = new DataInputStream(in);
             DataOutputStream writer = new DataOutputStream(out);
 
-            // Recieve file name requested from the client
-            String fileName = reader.readUTF();
-            File requestedFile = new File(folderPath, fileName);
-            // Send file not found message if the file does not exist or is a directory
-            if (!requestedFile.exists() || requestedFile.isDirectory()) {
-                writer.writeUTF("ERROR: " + fileName + " not found on server. Connection closing.");
-                writer.flush();
-                clientSocket.close(); // Close the client socket
-            }
+            // Recieve request from client
+            String requestString = reader.readUTF();
 
-            // If the file exists, send an OK message
-            System.out.println("File " + fileName + " requested by client and exists on server.");
-            writer.writeUTF("OK_FILE_EXISTS: " + fileName + " found on server.");
-            writer.flush();
-            // Send the file size
-            System.out.println("Sending file size to client...");
-            long fileSize = requestedFile.length();
-            writer.writeUTF("FILE_SIZE: " + fileSize);
-            writer.flush();
+            // If the request is not a quit command, process it
+            while (!requestString.equalsIgnoreCase("quit")) {
 
-            System.out.println("Sending file data to client...");
-            // Send the file data
-                // Create a FileInputStream to read the file
-            try (FileInputStream fileIn = new FileInputStream(requestedFile)) {
-                byte[] buffer = new byte[4096];
-                int bytesRead;
-
-                // Read the file and send its data to the client
-                while ((bytesRead = fileIn.read(buffer)) != -1) {
-                    System.out.println("Sending data...");
-                    writer.write(buffer, 0, bytesRead);
+                File requestedFile = new File(folderPath, requestString);
+                // Send file not found message if the file does not exist or is a directory
+                if (!requestedFile.exists() || requestedFile.isDirectory()) {
+                    writer.writeUTF("ERROR: " + requestString + " file not found on server.");
+                    writer.flush();
+                    requestString = reader.readUTF();
+                    continue; // Wait for the next request
                 }
-                writer.flush();
-            } catch (IOException e) {
-                System.err.println("I/O error when sending file: " + e.getMessage());
-                e.printStackTrace();
-            }
-            System.out.println("File transfer complete. Closing connection with client.");
-        } catch (IOException e) {
 
+                // If the file exists, send an OK message
+                System.out.println("File " + requestString + " requested by client and exists on server.");
+                writer.writeUTF("OK_FILE_EXISTS: " + requestString + " found on server.");
+                writer.flush();
+                // Send the file size
+                System.out.println("Sending file size to client...");
+                long fileSize = requestedFile.length();
+                writer.writeUTF("FILE_SIZE: " + fileSize);
+                writer.flush();
+
+                // Send the file data
+                System.out.println("Sending file data to client...");
+                    // Create a FileInputStream to read the file
+                try (FileInputStream fileIn = new FileInputStream(requestedFile)) {
+                    byte[] buffer = new byte[4096];
+                    int bytesRead;
+
+                    // Read the file and send its data to the client
+                    while ((bytesRead = fileIn.read(buffer)) != -1) {
+                        System.out.println("Sending data...");
+                        writer.write(buffer, 0, bytesRead);
+                    }
+                    writer.flush();
+
+                } catch (IOException e) {
+                    System.err.println("I/O error when sending file: " + e.getMessage());
+                    e.printStackTrace();
+                }
+                System.out.println("File transfer complete. Waiting for next request...");
+
+                requestString = reader.readUTF();
+            }
+
+            // If the client sends "quit", close the connection
+            System.out.println("Client has disconnected.");
+            this.clientSocket.close();
+
+        } catch (IOException e) {
+            System.err.println("I/O error with client connection: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 
